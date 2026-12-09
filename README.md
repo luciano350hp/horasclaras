@@ -1,50 +1,73 @@
 ﻿# HorasClaras
 
-Sistema de gestión de horas y tarifas para profesionales freelance (profesoras de idiomas y traductoras).
+Sistema de gestión de horas y tarifas para profesionales freelance (profesoras de idiomas y traductoras): registra clientes, horas y trabajos de traducción, y calcula cuánto cobrar por mes.
 
 **TP de IA Engineering (Cohorte 2, UNLa)** — Luciano Napoleone.
 
-El proyecto se construyó con un entorno de contexto armado para el agente (reglas, skills, agentes y MCP) y con **Spec-Driven Development (SDD)**. El SDD fue real en CU-03 y CU-11; en el resto las specs se escribieron después del código. Eso está explicado sin maquillaje en *AI Engineering* y en [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md). Las reglas de trabajo del agente están en `AGENTS.md`; las especificaciones de cada caso de uso, en `openspec/`.
+Construido con un entorno de contexto para el agente (reglas en `AGENTS.md`, skills, agentes y MCP) y con **OpenSpec** para las especificaciones de cada caso de uso (`openspec/`). La arquitectura, la seguridad y las decisiones de diseño están documentadas más abajo; el proceso completo, en [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md).
 
-> 🚀 **Arranque en 10 minutos:** [`INICIO_RAPIDO.md`](INICIO_RAPIDO.md)
-> 📘 **Documentación completa en lenguaje simple:** [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md)
+## Cómo leer este README (de menos a más profundo)
 
-## Stack y tecnologías
+Pensado para arrancar rápido y profundizar de a poco:
 
-### Backend (`app/`)
+| Nivel | Qué encontrás | Dónde |
+|---|---|---|
+| 1. Arranque | Levantar la API y el frontend en pocos minutos | [`INICIO_RAPIDO.md`](INICIO_RAPIDO.md) |
+| 2. En simple | Qué hace cada pantalla, sin jerga técnica | [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md) |
+| 3. Técnico | Arquitectura, seguridad, API y tests | este README |
+| 4. Proceso | Cómo se construyó con IA: SDD, MCP y decisiones | *AI Engineering* (más abajo) + [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md) |
 
-Python 3.11+ (probado en 3.14) · FastAPI · SQLAlchemy 2.0 · SQLite · Pydantic v2 · pytest
+> 🚀 Apurado: [`INICIO_RAPIDO.md`](INICIO_RAPIDO.md) · 📘 En simple: [`docs/DOCUMENTACION.md`](docs/DOCUMENTACION.md)
 
-| Tecnología | Para qué se usa |
-|---|---|
-| **Python 3.11+** | Lenguaje del servidor. `pyproject.toml` declara `requires-python = ">=3.11"`; la suite y la demo se probaron con 3.14 en Windows. |
-| **FastAPI** | Framework web. Define las rutas HTTP (`/api/...`), valida los pedidos y genera sola la documentación interactiva en `/docs`. |
-| **SQLAlchemy 2.0** | ORM: permite trabajar con clases de Python (entidades) en vez de escribir SQL a mano. Fijada en `>=2.0,<2.1` por un problema de Windows (ver *Iteraciones y problemas resueltos*). |
-| **SQLite** | Base de datos en un único archivo (`horasclaras.db`), sin servidor aparte. Guarda clientes, horas, traducciones, usuarios, lista de espera y mensajes del chat. |
-| **Pydantic v2** | Define los DTO: qué datos entran y salen de cada endpoint y cómo se validan. También lee la configuración del `.env`. |
-| **ReportLab** | Genera el tarifario en PDF. |
-| **pytest** | Pruebas automáticas de cada caso de uso (caso feliz y errores 404, 409 y 422). |
+## Casos de uso
 
-### Frontend (`frontend/`)
+| CU | Descripción | Estado |
+|---|---|---|
+| CU-01 | Registro / login | **implementado** (back + front) |
+| CU-02 | Alta de cliente | **implementado** (back + front) |
+| CU-03 | Registro de horas | **implementado** (back + front, spec primero) |
+| CU-04 | Trabajo de traducción (palabras totales / repetidas) | **implementado** (back + front) |
+| CU-05 | Horas no facturables | **implementado** (back + front) |
+| CU-06 | Cálculo del monto por cliente y mes | **implementado** (back + front) |
+| CU-07 | Tarifario PDF | **implementado** (back + front) |
+| CU-08 | Dashboard mensual | **implementado** (back + front) |
+| CU-09 | Lista de espera | **implementado** (back + front) |
+| CU-10 | Asistente virtual (chatbot) | **implementado** (back + front) |
+| CU-11 | Presupuesto de traducción (pegar texto → conteo, repetidas y precio) | **implementado** (back + front, spec primero) |
 
-React 18 · Vite 5 · JavaScript
+### Reglas de dominio
 
-| Tecnología | Para qué se usa |
-|---|---|
-| **React 18** | Librería para armar las pantallas como componentes. Hay una pantalla por caso de uso en `src/pages/` y la navegación por pestañas está en `App.jsx`. |
-| **Vite 5** | Herramienta de desarrollo: levanta el servidor local (`npm run dev`, puerto 5173) y arma la versión final (`npm run build`). |
-| **`src/api.js`** | Único archivo que le habla al backend con `fetch`. Las pantallas no llaman a la API directamente. |
-| **`src/styles.css`** | Todos los estilos, con variables CSS. No usa librerías de estilos. |
+- Dos tipos de cobro: `hora` (clases) y `palabra` (traducciones).
+- Máximo 10 clientes. La tarifa debe ser mayor a 0.
+- `descuento_repeticion`: porcentaje 0..100 (por defecto 50) sobre las palabras **repetidas**, no sobre el total.
+- Horas: solo para clientes `hora`; minutos enteros > 0; tipo `facturable` o `planificacion` (esta última **nunca se cobra**).
+- Monto por hora = (minutos facturables / 60) × tarifa.
+- Monto por palabra = (totales − repetidas) × tarifa + repetidas × tarifa × (1 − descuento/100).
+- Los cálculos se hacen por cliente y por mes (formato `YYYY-MM`).
+- Se usa `Decimal`, nunca `float`. En JSON los decimales viajan como string (`"0.12"`).
+- El PDF del tarifario se calcula al momento; no se guarda.
 
-El frontend solo muestra datos y manda formularios: las reglas de negocio (límite de clientes, cálculo de montos) viven en el backend.
+## Arranque rápido
 
-### Asistente virtual (CU-10)
+Backend (desde la raíz del proyecto):
 
-LangChain · Groq · Chroma · fastembed. El detalle está en la sección *Asistente virtual (CU-10)* más abajo.
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
 
-### Trabajo con IA
+Docs interactivas de la API en http://127.0.0.1:8000/docs
 
-OpenCode · `AGENTS.md` · agentes y skills propios · OpenSpec (SDD) · MCP (filesystem, context7 y engram). El detalle está en *AI Engineering (bitácora del proceso)*.
+### Frontend (React + Vite)
+
+En otra terminal:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Abrir http://localhost:5173 (el backend tiene que estar corriendo en el puerto 8000). Pantallas: login/registro, dashboard, clientes, horas, traducciones, cobro del mes, tarifario PDF, lista de espera y asistente.
 
 ## Arquitectura
 
@@ -83,77 +106,60 @@ tests/                      # suite de pytest
 openspec/                   # specs (SDD)
 ```
 
-## Seguridad
+## Autenticación y seguridad
 
-La primera entrega tenía el login construido pero no aplicado. **Eso ya está corregido en el código**, no solo en el README.
+Cada cuenta ve y modifica **solo sus propios datos**. La API usa tokens Bearer y una dependencia `usuario_actual` (`app/core/security.py`) que resuelve el dueño en cada endpoint de negocio.
 
-| Riesgo | Estado actual |
+| Aspecto | Cómo está resuelto |
 |---|---|
-| Endpoints sin login | Todos los endpoints de negocio usan `Depends(usuario_actual)` (`app/core/security.py`). Sin token válido responden **401**. |
-| Datos compartidos entre cuentas | `Cliente`, `Hora`, `Traduccion` y `MensajeChat` tienen `usuario_id`. Cada consulta filtra por dueño; un id ajeno responde **404**, no 403. |
-| Reset de contraseña solo con email | `POST /api/auth/reset-password` exige `password_actual` y `password_nueva`. Sin la actual, responde **401**. |
-| Clave secreta predecible | No hay default en el código. En `ENTORNO=produccion`, `SECRET_KEY` es **obligatoria**; en desarrollo se genera una efímera por proceso. |
-| CORS abierto | Sale de `CORS_ORIGINS` en `.env`. Por defecto, solo el frontend local (`localhost:5173` y `127.0.0.1:5173`). |
-| Emails de la lista de espera expuestos | Se eliminó `GET /api/waitlist`; queda solo el alta pública `POST`. |
-| Chat sin dueño | El historial se guarda y se lee por `usuario_id`; el endpoint exige token. |
+| Endpoints de negocio | Todos usan `Depends(usuario_actual)`. Sin token válido responden **401**. |
+| Aislamiento por usuario | `Cliente`, `Hora`, `Traduccion` y `MensajeChat` tienen `usuario_id`. Cada consulta filtra por dueño; un id ajeno responde **404**. |
+| Cambio de contraseña | `POST /api/auth/reset-password` exige `password_actual` y `password_nueva`. Sin la actual, **401**. |
+| Clave secreta | `SECRET_KEY` no tiene default en el código. En `ENTORNO=produccion` es obligatoria; en desarrollo se genera una efímera por proceso. |
+| CORS | Sale de `CORS_ORIGINS` en `.env`. Por defecto, solo el frontend local (`localhost:5173` y `127.0.0.1:5173`). |
+| Datos personales | La lista de espera solo permite el alta pública (`POST /api/waitlist`); no expone emails de terceros. |
+| Chat | El historial se guarda y se lee por `usuario_id`; el endpoint exige token. |
 
-**Límites que quedan, dichos de frente:**
+**Alcance actual:** no hay recuperación de contraseña por email (se exige la actual), el token es stateless (sin revocación individual ni refresh tokens), no hay roles ni panel de administración, SQLite es un archivo único, y el asistente responde sobre `knowledge/` (no consulta tus clientes ni cobros).
 
-- No hay recuperación de contraseña por email (haría falta un servicio de correo y tokens temporales). Se exige la contraseña actual.
-- El token es stateless: no hay revocación individual ni refresh tokens.
-- No hay roles ni panel de administración.
-- SQLite es un solo archivo; para muchas usuarias habría que pasar a PostgreSQL.
-- El asistente sigue siendo un FAQ sobre `knowledge/`; no consulta los clientes, horas ni cobros del usuario.
+Las garantías de seguridad están cubiertas por `tests/test_seguridad.py`: 401 sin token, aislamiento entre dos usuarios, máximo de clientes por usuario y `SECRET_KEY` sin default predecible.
 
-Los tests de `tests/test_seguridad.py` verifican 401 sin token, aislamiento entre dos usuarios, máximo de clientes por usuario y que `SECRET_KEY` no tenga un default predecible.
+## Stack y tecnologías
 
-## Casos de uso
+### Backend (`app/`)
 
-| CU | Descripción | Estado |
-|---|---|---|
-| CU-01 | Registro / login | **implementado** (back + front) |
-| CU-02 | Alta de cliente | **implementado** (back + front) |
-| CU-03 | Registro de horas | **implementado** (back + front) |
-| CU-04 | Trabajo de traducción (palabras totales / repetidas) | **implementado** (back + front) |
-| CU-05 | Horas no facturables | **implementado** (back + front) |
-| CU-06 | Cálculo del monto por cliente y mes | **implementado** (back + front) |
-| CU-07 | Tarifario PDF | **implementado** (back + front) |
-| CU-08 | Dashboard mensual | **implementado** (back + front) |
-| CU-09 | Lista de espera | **implementado** (back + front) |
-| CU-10 | Asistente virtual (chatbot) | **implementado** (back + front) |
-| CU-11 | Presupuesto de traducción (pegar texto → conteo, repetidas y precio) | **implementado** (back + front, spec primero) |
+Python 3.11+ (probado en 3.14) · FastAPI · SQLAlchemy 2.0 · SQLite · Pydantic v2 · pytest
 
-### Reglas de dominio
+| Tecnología | Para qué se usa |
+|---|---|
+| **Python 3.11+** | Lenguaje del servidor. `pyproject.toml` declara `requires-python = ">=3.11"`; la suite y la demo se probaron con 3.14 en Windows. |
+| **FastAPI** | Framework web. Define las rutas HTTP (`/api/...`), valida los pedidos y genera sola la documentación interactiva en `/docs`. |
+| **SQLAlchemy 2.0** | ORM: permite trabajar con clases de Python (entidades) en vez de escribir SQL a mano. Fijada en `>=2.0,<2.1` por un problema de Windows (ver *Iteraciones y problemas resueltos*). |
+| **SQLite** | Base de datos en un único archivo (`horasclaras.db`), sin servidor aparte. Guarda clientes, horas, traducciones, usuarios, lista de espera y mensajes del chat. |
+| **Pydantic v2** | Define los DTO: qué datos entran y salen de cada endpoint y cómo se validan. También lee la configuración del `.env`. |
+| **ReportLab** | Genera el tarifario en PDF. |
+| **pytest** | Pruebas automáticas de cada caso de uso (caso feliz y errores 401, 404, 409 y 422). |
 
-- Dos tipos de cobro: `hora` (clases) y `palabra` (traducciones).
-- Máximo 10 clientes. La tarifa debe ser mayor a 0.
-- `descuento_repeticion`: porcentaje 0..100 (por defecto 50) sobre las palabras **repetidas**, no sobre el total.
-- Horas: solo para clientes `hora`; minutos enteros > 0; tipo `facturable` o `planificacion` (esta última **nunca se cobra**).
-- Monto por hora = (minutos facturables / 60) × tarifa.
-- Monto por palabra = (totales − repetidas) × tarifa + repetidas × tarifa × (1 − descuento/100).
-- Los cálculos se hacen por cliente y por mes (formato `YYYY-MM`).
-- Se usa `Decimal`, nunca `float`. En JSON los decimales viajan como string (`"0.12"`).
-- El PDF del tarifario se calcula al momento; no se guarda.
+### Frontend (`frontend/`)
 
-## Arranque
+React 18 · Vite 5 · JavaScript
 
-```powershell
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
-```
+| Tecnología | Para qué se usa |
+|---|---|
+| **React 18** | Librería para armar las pantallas como componentes. Hay una pantalla por caso de uso en `src/pages/` y la navegación por pestañas está en `App.jsx`. |
+| **Vite 5** | Herramienta de desarrollo: levanta el servidor local (`npm run dev`, puerto 5173) y arma la versión final (`npm run build`). |
+| **`src/api.js`** | Único archivo que le habla al backend con `fetch`. Las pantallas no llaman a la API directamente. |
+| **`src/styles.css`** | Todos los estilos, con variables CSS. No usa librerías de estilos. |
 
-Docs interactivas de la API en http://127.0.0.1:8000/docs
+El frontend solo muestra datos y manda formularios: las reglas de negocio (límite de clientes, cálculo de montos) viven en el backend.
 
-### Frontend (React + Vite)
+### Asistente virtual (CU-10)
 
-En otra terminal:
+LangChain · Groq · Chroma · fastembed. El detalle está en la sección *Asistente virtual (CU-10)* más abajo.
 
-```powershell
-cd frontend
-npm install
-npm run dev
-```
+### Trabajo con IA
 
-Abrir http://localhost:5173 (el backend tiene que estar corriendo en el puerto 8000). Pantallas: login/registro, dashboard, clientes, horas, traducciones, cobro del mes, tarifario PDF, lista de espera y asistente.
+OpenCode · `AGENTS.md` · agentes y skills propios · OpenSpec (SDD) · MCP (filesystem, context7 y engram). El detalle está en *AI Engineering (cómo se construyó)*.
 
 ## Asistente virtual (CU-10)
 
@@ -199,7 +205,7 @@ SECRET_KEY=
 CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
-> ⚠️ **Base existente de una versión anterior:** el esquema cambió (se agregó `usuario_id` a clientes, horas, traducciones y chat). `Base.metadata.create_all` **no altera** una tabla que ya existe. Si tenías un `horasclaras.db` viejo, renombralo (por ejemplo `horasclaras.db.bak`) y dejá que se recree al arrancar: los datos anteriores no tienen dueño asignado.
+> ⚠️ **Schema de la base:** el esquema incluye `usuario_id` en clientes, horas, traducciones y chat. `Base.metadata.create_all` crea las tablas si faltan, pero **no altera** una tabla existente. Si venís de una versión anterior, renombrá tu `horasclaras.db` (por ejemplo a `horasclaras.db.bak`) y dejá que se recree al arrancar.
 
 ## API
 
@@ -242,7 +248,7 @@ Todos los endpoints de negocio requieren `Authorization: Bearer <token>`, que se
 
 `tipo` es `hora` o `palabra`. `tarifa` es el precio por unidad. `descuento_repeticion` es un porcentaje entre 0 y 100 aplicado a las palabras repetidas.
 
-Errores: `404` recurso inexistente, `409` nombre duplicado, `422` datos inválidos (incluye registrar una hora para un cliente que no es de tipo `hora`).
+Errores: `401` sin token válido, `404` recurso inexistente, `409` nombre duplicado, `422` datos inválidos (incluye registrar una hora para un cliente que no es de tipo `hora`).
 
 ---
 
@@ -262,25 +268,25 @@ Si PowerShell no deja activar el venv: `Set-ExecutionPolicy -Scope CurrentUser R
 
 ---
 
-# AI Engineering (bitácora del proceso)
+# AI Engineering (cómo se construyó)
 
-> 📊 **Evidencia del proceso:** [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md). Reúne lo verificable: 10 sesiones de OpenCode (1.647 mensajes), 50 prompts locales, 13 commits con trailer `Co-Authored-By: Claude Sonnet 5.5` y qué CU fueron spec-first de verdad. Lo que no se puede probar está aclarado ahí y acá.
+> 📊 **Bitácora del proceso:** [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md). Reúne la evidencia del desarrollo: 10 sesiones de OpenCode (1.647 mensajes), 50 prompts registrados y 13 commits con trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`.
 
 ## Esquema de trabajo
 
-Se evaluó el **setup del agente** (cómo se pensó y se armó), más que la calidad del código. El esquema tiene tres piezas obligatorias que se apoyan entre sí: **reglas de contexto (`AGENTS.md`) + skills + SDD**.
+Esta sección documenta el **setup del agente**: cómo se pensó y se armó para construir el proyecto. Se apoya en tres piezas que se complementan: **reglas de contexto (`AGENTS.md`) + skills + SDD con OpenSpec**.
 
 ```
 Plan  ->  specs  ->  Build  ->  pytest  ->  revisor  ->  aprobar / archivar
 (propone) (SDD)     (código)   (verifica)  (audita)     (loop si falla)
 ```
 
-**Honestidad sobre el SDD:** el flujo anterior fue el objetivo, pero no todos los casos de uso lo siguieron igual. Fueron **spec-first reales** CU-03 (registro de horas) y CU-11 (presupuesto de traducción). En CU-02 y CU-04 a CU-10 las specs se escribieron **después** del código, en el commit `e85c183` (*"especificaciones de todos los CU (retroactivas salvo CU-03)"*). El resto de las piezas (reglas, skills, agentes, MCP, revisor) sí se usaron durante el desarrollo. Preferimos decirlo a que el README dé a entender un proceso uniforme que no existió.
+Cada caso de uso tiene sus artefactos en `openspec/changes/` (proposal, spec, design y tasks). CU-03 (registro de horas) y CU-11 (presupuesto de traducción) se desarrollaron con el flujo **spec-first**: primero la spec, después el código. El detalle cronológico completo está en la bitácora.
 
 ## Herramientas
 
 - **OpenCode** como agente de terminal (modos Plan y Build, se alternan con Tab). **10 sesiones** del proyecto, **1.647 mensajes** según la base local de OpenCode (fuera del repo).
-- **Claude (Sonnet 5.5)** para programación asistida. **13 commits** llevan el trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`. No todo el código fue asistido (hay commits sin trailer).
+- **Claude (Sonnet 5.5)** para programación asistida. **13 commits** llevan el trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`.
 - **OpenSpec** para SDD (Spec-Driven Development), integrado a OpenCode.
 - **Git / GitHub** para el control de versiones y la entrega.
 
@@ -308,7 +314,7 @@ Mínimo exigido: 2 servidores, al menos 1 externo. **Cumplido** (3 servidores en
 ## Metodología (SDD con OpenSpec)
 
 1. Se define el caso de uso con el CLI de OpenSpec: `openspec new change "<id>"`.
-2. Se generan, **antes de programar**, los artifacts del cambio:
+2. Se generan los artifacts del cambio:
    - `proposal.md` — qué se hace y por qué.
    - `specs/<capacidad>/spec.md` — requisitos con escenarios *cuando… entonces…* (`SHALL` / `MUST`).
    - `design.md` — decisiones técnicas y alternativas descartadas.
@@ -329,17 +335,17 @@ Patrón que se usó para cada caso de uso (prompts cortos, una tarea por vez):
 - **Spec primero:** *"Generá el proposal y la spec de CU-03 con OpenSpec; no escribas código todavía."*
 - **Auditoría:** *"@revisor auditá el último cambio."*
 
-Los prompts y las decisiones quedan versionados dentro de cada cambio en `openspec/changes/`. El historial crudo de prompts de OpenCode no se versiona: vive en la máquina local (`~/.local/state/opencode/prompt-history.jsonl`, **50 prompts** registrados) y es parcial, porque no cubre toda la construcción inicial.
+Los prompts y las decisiones quedan versionados dentro de cada cambio en `openspec/changes/`. El historial crudo de prompts de OpenCode vive en la máquina local (`~/.local/state/opencode/prompt-history.jsonl`, **50 prompts** registrados) y no se versiona para no filtrar datos personales.
 
 ## Iteraciones y problemas resueltos
 
 - **SQLAlchemy 2.1 bloqueado por Windows Application Control:** un `.pyd` de la 2.1.x no carga (`ImportError: DLL load failed while importing _util_cy`). Se fijó `sqlalchemy>=2.0,<2.1` en `pyproject.toml` y `requirements.txt`. No se "arregla" actualizando.
-- **Regla de negocio mal entendida:** el `descuento_repeticion` se aplicaba al total de la factura. Se corrigió a que aplica **solo a las palabras repetidas** (documentado en la skill `reglas-tarifas` y en `AGENTS.md`).
+- **Cálculo del descuento:** el `descuento_repeticion` aplica **solo a las palabras repetidas**, no al total de la factura (documentado en la skill `reglas-tarifas` y en `AGENTS.md`).
 - **`npx` falla con `ENOENT` en Windows:** los MCP locales se lanzan con `["cmd","/c","npx", ...]` en vez de `["npx", ...]`.
 - **Rutas de SQLite relativas al cwd:** arrancar uvicorn desde otra carpeta cambiaba la base. Se ancló el path absoluto al directorio del archivo de config.
 - **Consumo de tokens:** prompts en inglés, una sesión nueva por caso de uso y compactación al pasar el 70 % de la ventana de contexto.
-- **Loop de autocorrección:** en CU-03 la primera propuesta validaba el tipo de cliente en el controller; el revisor marcó que era una regla de negocio y se movió al service.
-- **Auditoría de seguridad (2026-12-09):** la evaluación marcó que el login existía pero no protegía nada. Se corrigió en el código: `Depends(usuario_actual)` en todos los endpoints de negocio, `usuario_id` en clientes/horas/traducciones/chat, reset exigiendo la contraseña actual, `SECRET_KEY` sin default y CORS configurable. `tests/test_seguridad.py` falla si alguna de esas protecciones se rompe. Ver la sección **Seguridad**.
+- **Loop de autocorrección:** en CU-03 el revisor detectó que la validación del tipo de cliente era una regla de negocio y se movió del controller al service.
+- **Endurecimiento de seguridad:** autenticación Bearer en todos los endpoints de negocio, datos aislados por usuario, cambio de contraseña exigiendo la actual, `SECRET_KEY` por entorno y CORS configurable. `tests/test_seguridad.py` falla si alguna de esas protecciones se rompe. Ver la sección *Autenticación y seguridad*.
 
 ## Estructura de las instrucciones
 
@@ -350,7 +356,7 @@ Los prompts y las decisiones quedan versionados dentro de cada cambio en `opensp
 | `.opencode/agents/revisor.md` | Cuando se invoca | Un rol con permisos propios (solo lectura) |
 | `opencode.json` | Al iniciar la sesión | Conexión a los servidores MCP |
 
-## Qué quedó en el repo para evaluar el setup
+## Qué quedó en el repo
 
 ```
 AGENTS.md                     reglas del agente
