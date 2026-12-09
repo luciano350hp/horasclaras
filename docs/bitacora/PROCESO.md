@@ -13,7 +13,7 @@ Este documento resume el proceso real con el que se construyó HorasClaras. Se a
 
 | Herramienta | Rol |
 |---|---|
-| **Claude (Sonnet 5.5)** | Programación asistida. 12 commits llevan el trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`. |
+| **Claude (Sonnet 5.5)** | Programación asistida. 13 commits llevan el trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`. |
 | **OpenCode** | Agente de terminal. 10 sesiones del proyecto, con modo Plan/Build, skills, agentes y MCP. |
 | **OpenSpec** | Spec-Driven Development: proposal, spec, design y tasks por caso de uso. |
 | **MCP filesystem** | Lectura/escritura acotada a la carpeta del proyecto. |
@@ -46,7 +46,7 @@ opencode session export <session-id> --sanitize
 
 `--sanitize` redacta el texto; sirve para compartir, no para leer la conversación. Por eso esta bitácora es un resumen curado y no el volcado completo.
 
-## Commits asistidos por Claude (12)
+## Commits asistidos por Claude (13)
 
 | Commit | Fecha | Tema |
 |---|---|---|
@@ -62,6 +62,7 @@ opencode session export <session-id> --sanitize
 | `98211cf` | 2026-10-28 | CU-11: presupuesto de traducción |
 | `f43c89a` | 2026-10-29 | Horas mostradas en horas (backend en minutos) |
 | `9da8800` | 2026-11-07 | README: tecnologías de backend, frontend, asistente e IA |
+| `b1740a2` | 2026-12-09 | Seguridad: auth obligatoria, datos por usuario y README honesto |
 
 Comando para verificarlo:
 

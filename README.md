@@ -264,7 +264,7 @@ Si PowerShell no deja activar el venv: `Set-ExecutionPolicy -Scope CurrentUser R
 
 # AI Engineering (bitácora del proceso)
 
-> 📊 **Evidencia del proceso:** [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md). Reúne lo verificable: 10 sesiones de OpenCode (1.647 mensajes), 50 prompts locales, 12 commits con trailer `Co-Authored-By: Claude Sonnet 5.5` y qué CU fueron spec-first de verdad. Lo que no se puede probar está aclarado ahí y acá.
+> 📊 **Evidencia del proceso:** [`docs/bitacora/PROCESO.md`](docs/bitacora/PROCESO.md). Reúne lo verificable: 10 sesiones de OpenCode (1.647 mensajes), 50 prompts locales, 13 commits con trailer `Co-Authored-By: Claude Sonnet 5.5` y qué CU fueron spec-first de verdad. Lo que no se puede probar está aclarado ahí y acá.
 
 ## Esquema de trabajo
 
@@ -280,7 +280,7 @@ Plan  ->  specs  ->  Build  ->  pytest  ->  revisor  ->  aprobar / archivar
 ## Herramientas
 
 - **OpenCode** como agente de terminal (modos Plan y Build, se alternan con Tab). **10 sesiones** del proyecto, **1.647 mensajes** según la base local de OpenCode (fuera del repo).
-- **Claude (Sonnet 5.5)** para programación asistida. **12 commits** llevan el trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`. No todo el código fue asistido (hay commits sin trailer).
+- **Claude (Sonnet 5.5)** para programación asistida. **13 commits** llevan el trailer `Co-Authored-By: Claude Sonnet 5.5`, verificable con `git log`. No todo el código fue asistido (hay commits sin trailer).
 - **OpenSpec** para SDD (Spec-Driven Development), integrado a OpenCode.
 - **Git / GitHub** para el control de versiones y la entrega.
 
