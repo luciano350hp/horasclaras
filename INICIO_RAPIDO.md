@@ -27,7 +27,7 @@ Tarda unos minutos.
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
-Tiene que decir **76 passed**. Esto NO levanta la aplicación: solo corre pruebas y termina.
+Tiene que decir **105 passed**. Esto NO levanta la aplicación: solo corre pruebas y termina.
 
 ## Paso 4. Encender el servidor (terminal 1)
 ```powershell

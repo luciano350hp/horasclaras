@@ -1,10 +1,15 @@
 // Cliente HTTP minimo hacia el backend FastAPI.
 export const BASE = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
-async function pedir(ruta, opciones = {}) {
+function authHeaders() {
   const token = localStorage.getItem("token");
-  const headers = { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function pedir(ruta, opciones = {}) {
+  const headers = { "Content-Type": "application/json", ...authHeaders() };
   const r = await fetch(BASE + ruta, { headers, ...opciones });
+  if (r.status === 401) localStorage.removeItem("token");
   if (r.status === 204) return null;
   const cuerpo = await r.json().catch(() => ({}));
   if (!r.ok) {
@@ -15,6 +20,13 @@ async function pedir(ruta, opciones = {}) {
 }
 
 const post = (ruta, datos) => pedir(ruta, { method: "POST", body: JSON.stringify(datos) });
+
+async function pedirArchivo(ruta) {
+  const r = await fetch(BASE + ruta, { headers: authHeaders() });
+  if (r.status === 401) localStorage.removeItem("token");
+  if (!r.ok) throw new Error("No se pudo generar el PDF");
+  return r.blob();
+}
 
 export const api = {
   registro: (d) => post("/api/auth/registro", d),
@@ -35,5 +47,6 @@ export const api = {
   dashboard: (mes) => pedir(`/api/dashboard/${mes}`),
   chat: (mensaje, conversation_id) => post("/api/chat", { mensaje, conversation_id }),
   waitlist: (email) => post("/api/waitlist", { email }),
-  urlPdf: (nombre) => `${BASE}/api/tarifario/pdf?profesional=${encodeURIComponent(nombre || "")}`,
+  descargarPdf: (nombre) =>
+    pedirArchivo(`/api/tarifario/pdf?profesional=${encodeURIComponent(nombre || "")}`),
 };

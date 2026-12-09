@@ -94,7 +94,7 @@ class ChatbotService:
             self._store.add_documents(docs)
 
     # --- caso de uso ---
-    def responder(self, db: Session, datos: ChatRequest) -> ChatResponse:
+    def responder(self, db: Session, usuario_id: int, datos: ChatRequest) -> ChatResponse:
         try:
             from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
         except ImportError as e:
@@ -106,7 +106,7 @@ class ChatbotService:
         fragmentos = self.store.similarity_search(datos.mensaje, k=FRAGMENTOS)
         contexto = "\n\n---\n".join(f.page_content for f in fragmentos)
 
-        historial = self.mensajes.historial(db, conversation_id, MENSAJES_DE_HISTORIAL)
+        historial = self.mensajes.historial(db, usuario_id, conversation_id, MENSAJES_DE_HISTORIAL)
         prompt = [SystemMessage(content=SISTEMA.format(contexto=contexto))]
         for m in historial:
             prompt.append(HumanMessage(content=m.contenido) if m.rol == "user" else AIMessage(content=m.contenido))
@@ -120,10 +120,13 @@ class ChatbotService:
             log.exception("Error llamando al LLM")
             raise HTTPException(status_code=502, detail=f"No pude consultar el modelo: {type(e).__name__}") from e
 
-        self.mensajes.guardar(db, conversation_id, "user", datos.mensaje)
-        self.mensajes.guardar(db, conversation_id, "assistant", str(respuesta))
+        self.mensajes.guardar(db, usuario_id, conversation_id, "user", datos.mensaje)
+        self.mensajes.guardar(db, usuario_id, conversation_id, "assistant", str(respuesta))
         fuentes = sorted({f.metadata.get("fuente", "") for f in fragmentos} - {""})
         return ChatResponse(conversation_id=conversation_id, respuesta=str(respuesta), fuentes=fuentes)
 
-    def historial(self, db: Session, conversation_id: str) -> list[MensajeRead]:
-        return [MensajeRead.model_validate(m) for m in self.mensajes.historial(db, conversation_id)]
+    def historial(self, db: Session, usuario_id: int, conversation_id: str) -> list[MensajeRead]:
+        return [
+            MensajeRead.model_validate(m)
+            for m in self.mensajes.historial(db, usuario_id, conversation_id)
+        ]

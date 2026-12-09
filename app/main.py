@@ -14,6 +14,7 @@ from app.controllers.suscripcion_controller import router as suscripcion_router
 from app.controllers.tarifario_controller import router as tarifario_router
 from app.controllers.traduccion_controller import router as traduccion_router
 from app.core.database import Base, engine
+from app.core.config import settings
 
 
 @asynccontextmanager
@@ -36,10 +37,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_lista,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(cliente_router)

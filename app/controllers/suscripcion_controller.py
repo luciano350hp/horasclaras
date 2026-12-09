@@ -11,9 +11,5 @@ service = SuscripcionService()
 
 @router.post("", response_model=SuscripcionRead, status_code=status.HTTP_201_CREATED)
 def anotarse(datos: SuscripcionCreate, db: Session = Depends(get_db)) -> SuscripcionRead:
+    """Alta publica en la lista de espera. No expone los emails ya registrados."""
     return service.crear(db, datos)
-
-
-@router.get("", response_model=list[SuscripcionRead])
-def listar(db: Session = Depends(get_db)) -> list[SuscripcionRead]:
-    return service.listar(db)

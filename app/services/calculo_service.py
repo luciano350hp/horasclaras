@@ -46,15 +46,17 @@ class CalculoService:
         self.horas = HoraRepository()
         self.traducciones = TraduccionRepository()
 
-    def calcular(self, db: Session, anio_mes: str, cliente_id: int | None = None) -> CalculoMensual:
+    def calcular(
+        self, db: Session, usuario_id: int, anio_mes: str, cliente_id: int | None = None
+    ) -> CalculoMensual:
         desde, hasta = rango_mes(anio_mes)
-        clientes = self.clientes.listar(db, skip=0, limit=1000)
+        clientes = self.clientes.listar(db, usuario_id, skip=0, limit=1000)
         if cliente_id is not None:
             clientes = [c for c in clientes if c.id == cliente_id]
             if not clientes:
                 raise HTTPException(status_code=404, detail=f"Cliente {cliente_id} no encontrado")
-        horas = self.horas.listar_del_mes(db, desde, hasta)
-        trads = self.traducciones.listar_del_mes(db, desde, hasta)
+        horas = self.horas.listar_del_mes(db, usuario_id, desde, hasta)
+        trads = self.traducciones.listar_del_mes(db, usuario_id, desde, hasta)
 
         filas: list[CalculoCliente] = []
         for c in clientes:
@@ -79,8 +81,8 @@ class CalculoService:
         total = redondear(sum((f.monto for f in filas), Decimal("0")))
         return CalculoMensual(mes=anio_mes, clientes=filas, total=total)
 
-    def dashboard(self, db: Session, anio_mes: str) -> Dashboard:
-        calc = self.calcular(db, anio_mes)
+    def dashboard(self, db: Session, usuario_id: int, anio_mes: str) -> Dashboard:
+        calc = self.calcular(db, usuario_id, anio_mes)
         activos = [
             f for f in calc.clientes
             if f.minutos_facturables or f.minutos_no_facturables or f.palabras_totales

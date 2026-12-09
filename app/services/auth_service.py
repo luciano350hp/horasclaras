@@ -27,7 +27,7 @@ def verificar(password: str, guardado: str) -> bool:
 
 
 def _firmar(cuerpo: str) -> str:
-    return hmac.new(settings.secret_key.encode(), cuerpo.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(settings.secret_key_efectiva.encode(), cuerpo.encode(), hashlib.sha256).hexdigest()
 
 
 def crear_token(usuario_id: int) -> str:
@@ -64,10 +64,18 @@ class AuthService:
         return TokenRead(access_token=crear_token(u.id))
 
     def resetear_password(self, db: Session, datos: ResetPassword) -> UsuarioRead:
-        u = self.repository.actualizar_password(db, datos.email, hashear(datos.password))
-        if u is None:
+        u = self.repository.obtener_por_email(db, datos.email)
+        if u is None or not verificar(datos.password_actual, u.password_hash):
+            raise HTTPException(
+                status_code=401,
+                detail="Email o contrasena actual incorrectos",
+            )
+        actualizado = self.repository.actualizar_password(
+            db, datos.email, hashear(datos.password_nueva)
+        )
+        if actualizado is None:  # carrera: la cuenta desaparecio entre el chequeo y el update
             raise HTTPException(status_code=404, detail="No existe una cuenta con ese email")
-        return UsuarioRead.model_validate(u)
+        return UsuarioRead.model_validate(actualizado)
 
     def usuario_actual(self, db: Session, token: str) -> UsuarioRead:
         uid = leer_token(token)

@@ -13,7 +13,7 @@ class TarifarioService:
     def __init__(self) -> None:
         self.clientes = ClienteRepository()
 
-    def generar_pdf(self, db: Session, nombre_profesional: str = "") -> bytes:
+    def generar_pdf(self, db: Session, usuario_id: int, nombre_profesional: str = "") -> bytes:
         """Genera el tarifario en memoria. No se guarda en disco ni en la base."""
         estilos = getSampleStyleSheet()
         buffer = BytesIO()
@@ -24,7 +24,7 @@ class TarifarioService:
         elementos.append(Spacer(1, 16))
 
         filas = [["Cliente", "Modalidad", "Tarifa", "Desc. repeticion"]]
-        for c in self.clientes.listar(db, skip=0, limit=1000):
+        for c in self.clientes.listar(db, usuario_id, skip=0, limit=1000):
             if c.tipo.value == "hora":
                 filas.append([c.nombre, "Por hora", f"$ {c.tarifa:.2f} / hora", "-"])
             else:

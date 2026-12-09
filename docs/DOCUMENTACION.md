@@ -155,17 +155,19 @@ GROQ_MODEL=openai/gpt-oss-20b
 | `GROQ_API_KEY` | Clave para que el asistente use Groq. Se saca gratis en console.groq.com | El asistente responde que falta la clave; el resto anda |
 | `GROQ_MODEL` | Qué modelo de Groq usar | Usa `openai/gpt-oss-20b` |
 | `EMBEDDINGS_BACKEND` | `fastembed` (por defecto) o `hash` (sin descargas) | Usa `fastembed` |
-| `SECRET_KEY` | Firma las sesiones de login. Cambiala en un uso real | Usa un valor de desarrollo |
+| `SECRET_KEY` | Firma los tokens de login. Generala con `python -c "import secrets; print(secrets.token_urlsafe(48))"` | En `desarrollo` se genera una efímera por arranque; en `produccion` la app no arranca |
+| `ENTORNO` | `desarrollo` (por defecto) o `produccion` | Usa `desarrollo` |
+| `CORS_ORIGINS` | Orígenes permitidos, separados por coma | `http://localhost:5173,http://127.0.0.1:5173` |
 
 ## 7. Tests
 
-Un **test** es un programa corto que prueba que otra parte del programa funcione. Hay 76. Cubren el caso feliz y los errores (404 no existe, 409 duplicado, 422 datos inválidos, 401 sin permiso).
+Un **test** es un programa corto que prueba que otra parte del programa funcione. Hay 105. Cubren el caso feliz y los errores (404 no existe, 409 duplicado, 422 datos inválidos, 401 sin permiso) y el aislamiento entre usuarios.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Tiene que decir `76 passed`. Los tests usan una base de datos temporal en memoria, así que **no tocan tus datos**. El asistente se prueba con un modelo falso, así que no gasta cuota de Groq.
+Tiene que decir `105 passed`. Los tests usan una base de datos temporal en memoria, así que **no tocan tus datos**. El asistente se prueba con un modelo falso, así que no gasta cuota de Groq.
 
 ## 8. El asistente virtual
 
@@ -238,8 +240,8 @@ horasclaras/
 
 ## 11. Límites conocidos y qué falta
 
-- **El login no protege el resto de la app.** Se puede crear cuenta e ingresar, pero los clientes, horas y cobros no están separados por usuario: todos ven los mismos datos. Para un uso real habría que asociar cada dato a su dueño.
-- **El servidor acepta pedidos de cualquier origen** (CORS abierto). Está bien para desarrollo; en producción se restringe.
+- **El login protege toda la app y separa los datos por usuario.** Cada cuenta ve solo sus clientes, horas, traducciones, cálculos y chat. El cambio de contraseña exige la contraseña actual; no hay recuperación por email (fuera de alcance).
+- **El servidor solo acepta los orígenes configurados en `CORS_ORIGINS`.** Por defecto, el frontend de desarrollo (`localhost:5173` y `127.0.0.1:5173`); en producción se configura el dominio real.
 - **La base es SQLite**, un solo archivo. Alcanza para una persona; para muchas usuarias se pasaría a PostgreSQL.
 - **El asistente no ve tus datos.** Solo explica cómo funciona la app.
 - **Las especificaciones de la mayoría de los CU son retroactivas** (escritas después del código). Para los casos de uso nuevos conviene seguir el flujo real: proponer, especificar, implementar, archivar.

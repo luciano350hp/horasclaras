@@ -19,21 +19,24 @@ class HoraService:
     def listar(
         self,
         db: Session,
+        usuario_id: int,
         cliente_id: int | None = None,
         skip: int = 0,
         limit: int = 100,
     ) -> list[HoraRead]:
-        horas = self.repository.listar(db, cliente_id=cliente_id, skip=skip, limit=limit)
+        horas = self.repository.listar(
+            db, usuario_id, cliente_id=cliente_id, skip=skip, limit=limit
+        )
         return [HoraRead.model_validate(hora) for hora in horas]
 
-    def obtener(self, db: Session, hora_id: int) -> HoraRead:
-        hora = self.repository.obtener_por_id(db, hora_id)
+    def obtener(self, db: Session, usuario_id: int, hora_id: int) -> HoraRead:
+        hora = self.repository.obtener_por_id(db, usuario_id, hora_id)
         if hora is None:
             raise self._no_encontrada(hora_id)
         return HoraRead.model_validate(hora)
 
-    def crear(self, db: Session, datos: HoraCreate) -> HoraRead:
-        cliente = self.cliente_repository.obtener_por_id(db, datos.cliente_id)
+    def crear(self, db: Session, usuario_id: int, datos: HoraCreate) -> HoraRead:
+        cliente = self.cliente_repository.obtener_por_id(db, usuario_id, datos.cliente_id)
         if cliente is None:
             raise HTTPException(
                 status_code=404, detail=f"Cliente {datos.cliente_id} no encontrado"
@@ -46,11 +49,11 @@ class HoraService:
                     "solo se registran horas en clientes por hora"
                 ),
             )
-        hora = self.repository.crear(db, datos.model_dump())
+        hora = self.repository.crear(db, usuario_id, datos.model_dump())
         return HoraRead.model_validate(hora)
 
-    def eliminar(self, db: Session, hora_id: int) -> None:
-        hora = self.repository.obtener_por_id(db, hora_id)
+    def eliminar(self, db: Session, usuario_id: int, hora_id: int) -> None:
+        hora = self.repository.obtener_por_id(db, usuario_id, hora_id)
         if hora is None:
             raise self._no_encontrada(hora_id)
         self.repository.eliminar(db, hora)

@@ -13,6 +13,3 @@ class SuscripcionService:
         if self.repository.obtener_por_email(db, datos.email) is not None:
             raise HTTPException(status_code=409, detail="Ese email ya esta en la lista de espera")
         return SuscripcionRead.model_validate(self.repository.crear(db, datos.email))
-
-    def listar(self, db: Session) -> list[SuscripcionRead]:
-        return [SuscripcionRead.model_validate(s) for s in self.repository.listar(db)]

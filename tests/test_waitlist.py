@@ -16,6 +16,7 @@ def test_email_duplicado_409(client: TestClient) -> None:
     assert client.post("/api/waitlist", json={"email": "ANA@mail.com"}).status_code == 409
 
 
-def test_listar(client: TestClient) -> None:
+def test_no_expone_los_emails_de_la_lista(client: TestClient) -> None:
+    """El listado se elimino a proposito: filtraba los emails de terceros."""
     client.post("/api/waitlist", json={"email": "a@b.com"})
-    assert len(client.get("/api/waitlist").json()) == 1
+    assert client.get("/api/waitlist").status_code == 405

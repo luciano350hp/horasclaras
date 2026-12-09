@@ -20,6 +20,16 @@ controller -> service -> repository -> entity (SQLAlchemy)
 - **entities/**: Solo ORM. `Mapped[...]`, `mapped_column`, `CheckConstraint`. **La entidad NO sale del repository**.
 - **dtos/**: Pydantic v2. `XCreate`, `XUpdate`, `XRead` con `model_config = ConfigDict(from_attributes=True)`.
 
+## Seguridad (obligatorio)
+
+- **Todo endpoint de negocio lleva `Depends(usuario_actual)`** (ver `app/core/security.py`). Sin token válido responde 401.
+- **Todo dato pertenece a un usuario**: `Cliente`, `Hora`, `Traduccion` y `MensajeChat` tienen `usuario_id`. El repository filtra siempre por `usuario_id`; nunca devuelvas datos de otro usuario. Para el cliente, el identificador externo (id) ajeno se comporta como 404, no como 403.
+- El controller resuelve el usuario y le pasa `usuario.id` al service. El service nunca lee headers ni tokens.
+- No agregues endpoints que listen datos personales de terceros (emails de la waitlist, usuarios, etc.) sin un rol administrativo explícito.
+- `SECRET_KEY` no tiene default en el código. En `ENTORNO=produccion` es obligatoria; en desarrollo se genera una efímera por proceso.
+- CORS sale de `CORS_ORIGINS` (lista separada por comas). No volver a `allow_origins=["*"]`.
+- Todo cambio de auth o de alcance de datos necesita un test en `tests/test_seguridad.py` que falle si la protección falta.
+
 ## Convenciones
 - Dominio en español (`Cliente`, `Hora`). Librerías en inglés.
 - Archivos `snake_case` singular: `cliente_service.py`
@@ -38,7 +48,7 @@ controller -> service -> repository -> entity (SQLAlchemy)
 5. No commitear sin pedido
 
 ## Casos de uso agregados (CU-01, 04–10)
-- **Auth (CU-01):** contraseñas con PBKDF2 (nunca texto plano); el token se firma con `SECRET_KEY`. Hoy el login **no** protege el resto de los endpoints.
+- **Auth (CU-01):** contraseñas con PBKDF2 (nunca texto plano); el token se firma con `SECRET_KEY` (sin default fijo). Todos los endpoints de negocio usan `Depends(usuario_actual)` y filtran por `usuario_id`: cada usuario solo ve y modifica sus propios clientes, horas, traducciones, cálculos y chat.
 - **Traducciones (CU-04):** solo para clientes `palabra`; `palabras_repetidas <= palabras_totales`.
 - **Cálculo y dashboard (CU-05/06/08):** toda la plata se calcula en `services/calculo_service.py` con `Decimal`; las horas `planificacion` nunca suman al monto. Mes con formato `YYYY-MM` (422 si no).
 - **Tarifario PDF (CU-07):** ReportLab, se genera en memoria y **no se guarda**.

@@ -39,8 +39,8 @@ class PresupuestoService:
     def __init__(self, cliente_repository: ClienteRepository | None = None) -> None:
         self.clientes = cliente_repository or ClienteRepository()
 
-    def presupuestar(self, db: Session, datos: PresupuestoCreate) -> PresupuestoRead:
-        cliente = self.clientes.obtener_por_id(db, datos.cliente_id)
+    def presupuestar(self, db: Session, usuario_id: int, datos: PresupuestoCreate) -> PresupuestoRead:
+        cliente = self.clientes.obtener_por_id(db, usuario_id, datos.cliente_id)
         if cliente is None:
             raise HTTPException(status_code=404, detail=f"Cliente {datos.cliente_id} no encontrado")
         if cliente.tipo != TipoCliente.PALABRA:

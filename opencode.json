@@ -22,8 +22,9 @@
         "npx",
         "-y",
         "@modelcontextprotocol/server-filesystem",
-        "C:\\Users\\Napo\\Documents\\HorasClaras"
+        "."
       ],
+      "cwd": ".",
       "enabled": true,
       "type": "local"
     }

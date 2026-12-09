@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import usuario_actual
+from app.dtos.auth_dto import UsuarioRead
 from app.dtos.hora_dto import HoraCreate, HoraRead
 from app.services.hora_service import HoraService
 
@@ -16,20 +18,33 @@ def listar_horas(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
+    usuario: UsuarioRead = Depends(usuario_actual),
 ) -> list[HoraRead]:
-    return service.listar(db, cliente_id=cliente_id, skip=skip, limit=limit)
+    return service.listar(db, usuario.id, cliente_id=cliente_id, skip=skip, limit=limit)
 
 
 @router.post("/", response_model=HoraRead, status_code=status.HTTP_201_CREATED)
-def crear_hora(datos: HoraCreate, db: Session = Depends(get_db)) -> HoraRead:
-    return service.crear(db, datos)
+def crear_hora(
+    datos: HoraCreate,
+    db: Session = Depends(get_db),
+    usuario: UsuarioRead = Depends(usuario_actual),
+) -> HoraRead:
+    return service.crear(db, usuario.id, datos)
 
 
 @router.get("/{hora_id}", response_model=HoraRead)
-def obtener_hora(hora_id: int, db: Session = Depends(get_db)) -> HoraRead:
-    return service.obtener(db, hora_id)
+def obtener_hora(
+    hora_id: int,
+    db: Session = Depends(get_db),
+    usuario: UsuarioRead = Depends(usuario_actual),
+) -> HoraRead:
+    return service.obtener(db, usuario.id, hora_id)
 
 
 @router.delete("/{hora_id}", status_code=status.HTTP_204_NO_CONTENT)
-def eliminar_hora(hora_id: int, db: Session = Depends(get_db)) -> None:
-    service.eliminar(db, hora_id)
+def eliminar_hora(
+    hora_id: int,
+    db: Session = Depends(get_db),
+    usuario: UsuarioRead = Depends(usuario_actual),
+) -> None:
+    service.eliminar(db, usuario.id, hora_id)
