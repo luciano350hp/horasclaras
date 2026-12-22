@@ -23,6 +23,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from app.entities import hora as _hora  # noqa: F401
 
     from app.entities import mensaje_chat as _m, suscripcion as _s, traduccion as _t, usuario as _u  # noqa: F401
+    from app.entities import token_recuperacion as _tr  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
     yield

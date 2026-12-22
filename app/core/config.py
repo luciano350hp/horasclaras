@@ -22,6 +22,17 @@ class Settings(BaseSettings):
     token_horas_validez: int = 24
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # Recuperacion de contraseña (CU-01). El link viaja por correo y vence pronto.
+    recuperacion_minutos_validez: int = 30
+    frontend_url: str = "http://localhost:5173"
+
+    # SMTP con SSL (puerto 465 por defecto). Si falta en desarrollo se imprime el link.
+    smtp_host: str = ""
+    smtp_puerto: int = 465
+    smtp_usuario: str = ""
+    smtp_password: str = ""
+    correo_remitente: str = "HorasClaras <no-reply@horasclaras.local>"
+
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
     embeddings_backend: str = "fastembed"  # "fastembed" o "hash" (sin descargas)

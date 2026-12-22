@@ -2,7 +2,15 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.dtos.auth_dto import Credenciales, ResetPassword, TokenRead, UsuarioRead
+from app.dtos.auth_dto import (
+    ConfirmarRecuperacion,
+    Credenciales,
+    MensajeRead,
+    ResetPassword,
+    SolicitarRecuperacion,
+    TokenRead,
+    UsuarioRead,
+)
 from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/api/auth", tags=["autenticacion"])
@@ -22,6 +30,20 @@ def login(datos: Credenciales, db: Session = Depends(get_db)) -> TokenRead:
 @router.post("/reset-password", response_model=UsuarioRead)
 def reset_password(datos: ResetPassword, db: Session = Depends(get_db)) -> UsuarioRead:
     return service.resetear_password(db, datos)
+
+
+@router.post("/recuperacion", response_model=MensajeRead)
+def solicitar_recuperacion(
+    datos: SolicitarRecuperacion, db: Session = Depends(get_db)
+) -> MensajeRead:
+    return service.solicitar_recuperacion(db, datos)
+
+
+@router.post("/recuperacion/confirmar", response_model=UsuarioRead)
+def confirmar_recuperacion(
+    datos: ConfirmarRecuperacion, db: Session = Depends(get_db)
+) -> UsuarioRead:
+    return service.confirmar_recuperacion(db, datos)
 
 
 @router.get("/me", response_model=UsuarioRead)

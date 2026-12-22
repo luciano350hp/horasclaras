@@ -1,9 +1,13 @@
+from urllib.parse import parse_qs, urlparse
+
 import pytest
 from fastapi.testclient import TestClient
 
+import app.services.auth_service as auth_service_module
 from tests.conftest import autenticar, crear_cliente_payload
 
 CLIENTE = crear_cliente_payload()
+CRED = {"email": "seguro@mail.com", "password": "secreto123"}
 
 RUTAS_PROTEGIDAS = [
     ("GET", "/api/clientes/", None),
@@ -130,3 +134,47 @@ def test_produccion_exige_secret_key() -> None:
 
     with pytest.raises(RuntimeError):
         Settings(entorno="produccion", secret_key="").secret_key_efectiva
+
+
+def test_recuperacion_no_expone_token_ni_cuenta(
+    client_anon: TestClient, monkeypatch
+) -> None:
+    enviados: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        auth_service_module,
+        "enviar_link_recuperacion",
+        lambda destino, link: enviados.append((destino, link)),
+    )
+    client_anon.post("/api/auth/registro", json=CRED)
+    client_anon.post(
+        "/api/auth/registro", json={"email": "otro@mail.com", "password": "secreto123"}
+    )
+
+    existente = client_anon.post("/api/auth/recuperacion", json={"email": CRED["email"]})
+    inexistente = client_anon.post(
+        "/api/auth/recuperacion", json={"email": "nadie@mail.com"}
+    )
+
+    assert existente.status_code == inexistente.status_code == 200
+    assert existente.json() == inexistente.json()
+    assert "token" not in existente.text.lower()
+    assert "http" not in existente.text.lower()
+    assert "recuperacion=" not in existente.text.lower()
+    assert len(enviados) == 1
+    assert enviados[0][0] == CRED["email"]
+
+    token = parse_qs(urlparse(enviados[0][1]).query)["recuperacion"][0]
+    assert (
+        client_anon.post(
+            "/api/auth/recuperacion/confirmar",
+            json={"token": token, "password_nueva": "nueva123"},
+        ).status_code
+        == 200
+    )
+    # El token era de CRED: no podia cambiar la clave del otro usuario.
+    assert (
+        client_anon.post(
+            "/api/auth/login", json={"email": "otro@mail.com", "password": "secreto123"}
+        ).status_code
+        == 200
+    )

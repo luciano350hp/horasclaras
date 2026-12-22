@@ -13,8 +13,8 @@ class Credenciales(BaseModel):
 class ResetPassword(BaseModel):
     """Cambio de contrasena verificando la contrasena actual.
 
-    No hay servicio de email ni tokens temporales: por eso se exige la
-    contrasena actual en lugar de permitir cambiarla solo con el email.
+    Sigue vigente para quien recuerda la clave. Si la olvido, usar la
+    recuperacion con link de un solo uso.
     """
 
     email: str
@@ -22,6 +22,21 @@ class ResetPassword(BaseModel):
     password_nueva: str = Field(min_length=6, max_length=100)
 
     _email = field_validator("email")(validar_email)
+
+
+class SolicitarRecuperacion(BaseModel):
+    email: str
+
+    _email = field_validator("email")(validar_email)
+
+
+class ConfirmarRecuperacion(BaseModel):
+    token: str = Field(min_length=1, max_length=200)
+    password_nueva: str = Field(min_length=6, max_length=100)
+
+
+class MensajeRead(BaseModel):
+    mensaje: str
 
 
 class UsuarioRead(BaseModel):

@@ -1,0 +1,92 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Empezar acá</title>
+<style>
+  body { max-width: 820px; margin: 40px auto; padding: 0 24px; font-family: "Segoe UI", Arial, sans-serif; font-size: 18px; line-height: 1.65; color: #1b1b1b; }
+  h1 { border-bottom: 2px solid #ddd; padding-bottom: 8px; }
+  h2 { margin-top: 40px; color: #067a4a; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0; }
+  th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f4f4f4; }
+  code { background: #f2f2f2; padding: 2px 5px; border-radius: 3px; font-size: 16px; }
+  blockquote { border-left: 4px solid #067a4a; margin: 16px 0; padding: 8px 16px; background: #f6fbf8; }
+  .fecha { color: #666; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<h1>Empezar acá</h1>
+<p class="fecha"><b>Fecha:</b> 10/12/2026 &nbsp;·&nbsp; <b>Para:</b> Luciano (para ubicarte rápido, sin leer toda la conversación)</p>
+
+<h2>1. Ese archivo gigante que exportaste: qué es</h2>
+<p>Se llama <code>session-698f5b97-6e6f-4904-a17a-2159c8636c20.md</code> y pesa <b>2 MB</b>.</p>
+<p>Es la <b>transcripción completa</b> de la sesión donde el docente corrigió el trabajo. Arriba de todo dice:</p>
+<blockquote><b>Evaluación 7/10 de HorasClaras</b><br>Creada: 3/12/2026 — Actualizada: 10/12/2026</blockquote>
+<p>Son <b>232 mensajes</b> de ida y vuelta. Arranca el 3/12 con la corrección y sigue hasta hoy con el trabajo que hicimos después. <b>No hace falta leerlo entero:</b> es la charla cruda.</p>
+
+<h2>2. Qué dijo el docente (resumen en 20 segundos)</h2>
+<p><b>7/10</b> — el mínimo para aprobar.</p>
+<table>
+  <tr><th>Área</th><th>Puntaje</th></tr>
+  <tr><td>Funcionalidad</td><td>2 / 3</td></tr>
+  <tr><td>AI Engineering</td><td>2 / 3</td></tr>
+  <tr><td>README</td><td>1 / 1</td></tr>
+  <tr><td>MCP</td><td>0,5 / 1</td></tr>
+  <tr><td>Chatbot</td><td>1,5 / 2</td></tr>
+</table>
+<p>Lo que más restó fue <b>seguridad</b>: la app andaba, pero no protegía los datos.</p>
+<p>Los 7 problemas que marcó, en una línea cada uno:</p>
+<ol>
+  <li>Había login, pero no se exigía para usar las funciones.</li>
+  <li>Todos los usuarios veían los mismos datos (sin separación).</li>
+  <li>La contraseña se cambiaba solo con el email, sin pedir la actual.</li>
+  <li>La clave secreta estaba escrita en el código (fija y predecible).</li>
+  <li>El servidor aceptaba pedidos de cualquier página (CORS abierto).</li>
+  <li>La lista de espera mostraba los emails de todos.</li>
+  <li>El chat no guardaba de quién era cada conversación.</li>
+</ol>
+
+<h2>3. Qué se hizo después (ya está hecho y subido)</h2>
+<ul>
+  <li><b>Seguridad arreglada de verdad en el código</b>, no solo en el papel:
+    <ul>
+      <li>todas las funciones de negocio piden token; sin token responden <code>401</code>;</li>
+      <li>cada dato tiene dueño (<code>usuario_id</code>) y un usuario no puede ver ni tocar lo de otro (<code>404</code>);</li>
+      <li>cambiar contraseña exige la actual;</li>
+      <li>se eliminó la clave fija y el listado público de emails;</li>
+      <li>CORS restringido a los orígenes configurados.</li>
+    </ul>
+  </li>
+  <li><b>105 pruebas automáticas en verde</b>, 18 de ellas dedicadas a seguridad.</li>
+  <li><b>Prueba a mano contra la app real:</b> sin token 401, con token falso 401, contraseña incorrecta 401, listado eliminado 405.</li>
+  <li>Subido a <code>main</code> en el commit <code>b1740a2</code>.</li>
+</ul>
+
+<h2>4. Qué documento leer según qué necesites</h2>
+<table>
+  <tr><th>Quiero…</th><th>Leer</th></tr>
+  <tr><td>Ubicarme y saber qué pasó</td><td>este archivo</td></tr>
+  <tr><td><b>Entregar al docente:</b> qué fallaba, por qué, qué se cambió</td><td><code>docs/AUDITORIA_Y_DECISIONES.md</code></td></tr>
+  <tr><td>Presentar el proyecto a cualquiera (LinkedIn, portafolio)</td><td><code>README.md</code></td></tr>
+  <tr><td>Ver la evidencia cruda del proceso (commits, sesiones, prompts)</td><td><code>docs/bitacora/PROCESO.md</code></td></tr>
+  <tr><td>Entender el producto y sus casos de uso</td><td><code>docs/producto/PRD.md</code></td></tr>
+</table>
+<p><b>Lo que se entrega es uno solo: <code>docs/AUDITORIA_Y_DECISIONES.md</code>.</b> Los demás son apoyo.</p>
+
+<h2>5. Estado técnico, en una línea</h2>
+<p>La app arranca, las 105 pruebas pasan, y la base vieja (sin dueño por usuario) quedó guardada como <code>horasclaras.db.bak</code>; la app crea el esquema nuevo sola.</p>
+
+<h2>6. Qué podés ignorar</h2>
+<ul>
+  <li>El <code>session-...md</code> de 2 MB: <b>no está en git</b> y no va al repo. Quedó en la carpeta porque lo exportaste; podés dejarlo o borrarlo.</li>
+  <li>El <code>horasclaras.db.bak</code>: es solo respaldo, no se usa.</li>
+</ul>
+
+<h2>7. Si te preguntan "¿por qué era insegura?"</h2>
+<p>Respuesta corta: <b>se construyó como demo funcional y la seguridad se dejó para el final.</b> El login se programó, pero nunca se puso en la puerta; y los datos se guardaban sin dueño. La lección: la seguridad no se agrega al final, se diseña junto con los datos.</p>
+<p>(Esto está explicado largo, con analogías, en <code>docs/AUDITORIA_Y_DECISIONES.md</code>, sección 5.)</p>
+
+</body>
+</html>

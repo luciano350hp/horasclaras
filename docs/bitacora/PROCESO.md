@@ -89,6 +89,7 @@ El historial local conserva **50 prompts**. No cubre todas las etapas: los promp
 ### SDD: qué fue spec-first y qué fue retroactivo
 
 - **Spec-first real:** CU-03 (registro de horas) y CU-11 (presupuesto de traducción).
+- **Spec-first real (2026-12-16):** recuperación de contraseña, en `openspec/changes/2026-12-16-recuperacion-con-codigo/` (13/13 tareas, validación estricta OK).
 - **Specs retroactivas:** CU-02 y CU-04 a CU-10. Se escribieron después del código, en el commit `e85c183` (*"especificaciones de todos los CU (retroactivas salvo CU-03)"*).
 
 Esto está dicho de frente porque el README anterior daba a entender que todos los CU habían seguido el mismo flujo. No fue así.
@@ -115,12 +116,45 @@ La evaluación marcó fallas de seguridad. Se corrigieron en esta iteración:
 
 - Autenticación obligatoria en todos los endpoints de negocio.
 - `usuario_id` en clientes, horas, traducciones y chat, con filtrado por dueño.
-- Cambio de contraseña exigiendo la contraseña actual.
+- Cambio de contraseña exigiendo la contraseña actual. Quedó incompleto para quien olvida la clave; se completó el 2026-12-16 con recuperación por link (ver abajo).
 - `SECRET_KEY` sin default fijo; obligatoria en producción.
 - CORS configurable por `.env`.
 - Se eliminó el listado público de emails de la lista de espera.
 
 Los tests de `tests/test_seguridad.py` fallan si cualquiera de estas protecciones se rompe.
+
+### Iteración 2026-12-16: recuperación real de contraseña
+
+**Motivo:** el usuario marcó que exigir la contraseña vieja no era una recuperación. Si la persona la olvidaba, no había email, token ni código: quedaba afuera. El arreglo de seguridad del 2026-12-09 estaba bien contra el cambio solo con email, pero incompleto para la persona usuaria.
+
+**Spec-first:** `openspec/changes/2026-12-16-recuperacion-con-codigo/` con proposal, delta de `auth`, design y tasks. Quedó en 13/13 y `openspec validate ... --strict` responde `Change '...' is valid`.
+
+**Cambios reales:**
+
+- Backend: entidad `tokens_recuperacion` (hash SHA-256, vencimiento, uso único), repository propio, `CorreoService` con SMTP SSL de stdlib, DTOs, métodos en `AuthService` y dos endpoints públicos: `POST /api/auth/recuperacion` y `POST /api/auth/recuperacion/confirmar`.
+- Frontend: `api.recuperar` / `api.confirmarRecuperacion` y modos “recuperar” y “nueva-clave” en `Login.jsx`, leyendo `?recuperacion=` sin router nuevo.
+- Configuración: `RECUPERACION_MINUTOS_VALIDEZ`, `FRONTEND_URL` y variables SMTP en `.env.example`. Sin SMTP en desarrollo el link se imprime en consola; en producción responde 503.
+- Tests: `tests/test_recuperacion.py` (18 functions) y un test nuevo en `tests/test_seguridad.py` (8 functions / 19 casos). Antes había 105 tests; ahora 124.
+
+**Evidencia real:**
+
+```text
+.\.venv\Scripts\python.exe -m pytest -q
+........................................................................ [ 58%]
+....................................................                     [100%]
+124 passed in 29.88s
+
+npm run build
+✓ 43 modules transformed.
+✓ built in 1.73s
+
+openspec validate 2026-12-16-recuperacion-con-codigo --strict
+Change '2026-12-16-recuperacion-con-codigo' is valid
+```
+
+**Estado git:** trabajo en la rama local `recuperacion-contrasena`, sin commit y sin push. Los documentos `.md`/`.epub` creados antes (devolución, auditoría, estado y resumen) siguen sin versionar.
+
+**Lo que NO se hizo:** no se commiteó, no se pusheó, no se borró ni reescribió `docs/AUDITORIA_Y_DECISIONES.md` del repo público, no se configuró SMTP real y no se avanzó con las otras fases de la hoja de ruta.
 
 ## Límites de esta evidencia
 
